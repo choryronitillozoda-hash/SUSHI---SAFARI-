@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUSHI SAFARI — доставка</title>
+<style>
+:root{--ink:#171717;--orange:#ff6b24;--cream:#fff8ed;--muted:#777}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,sans-serif}
+header{background:#171717;color:white;padding:20px 16px;position:sticky;top:0;z-index:2}
+.top{max-width:950px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:900;letter-spacing:1px}.logo span{color:var(--orange)}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--orange);color:white;font-size:15px}
+main{max-width:950px;margin:auto;padding:20px 14px 60px}
+.hero{background:#202020;color:white;border-radius:22px;padding:28px 22px;margin:10px 0 22px}
+.hero h1{font-size:34px;margin:0 0 8px}.hero p{color:#ddd;margin:0}
+h2{margin:26px 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.item{background:white;border-radius:16px;padding:14px;box-shadow:0 3px 14px #0000000c}
+.food{font-size:45px;background:#fff0df;border-radius:12px;text-align:center;padding:13px}
+.item h3{margin:10px 0 5px}.price{font-weight:800;margin:10px 0}.add{width:100%}
+.panel{background:white;border-radius:18px;padding:16px;margin-top:20px}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:6px 0 12px;font-size:16px}
+label{font-weight:700;font-size:14px}.cartline{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee}
+.muted{color:var(--muted);font-size:13px}.total{font-size:22px;font-weight:900;margin:14px 0}
+.adminOrder{border:1px solid #eee;border-radius:12px;padding:12px;margin:10px 0}
+.adminOrder button{margin:5px 4px 0 0;padding:9px 11px;font-size:13px}
+.hidden{display:none}.notice{padding:12px;border-radius:10px;background:#fff0df;margin:10px 0}
+footer{text-align:center;color:#777;padding:25px}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="logo">🍣 SUSHI <span>SAFARI</span></div><button onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})">Корзина <b id="count">0</b></button></div></header>
+<main>
+<section class="hero"><h1>Вкус Японии<br>у твоей двери</h1><p>Свежие роллы, пицца и горячие блюда. Закажи онлайн!</p></section>
+<h2>Наше меню</h2><div class="grid" id="menu"></div>
+<section class="panel" id="cart"><h2 style="margin-top:0">Твоя корзина</h2><div id="cartItems" class="muted">Пока пусто</div><div class="total">Итого: <span id="total">0</span> сом</div>
+<form id="orderForm">
+<label>Имя</label><input name="name" required placeholder="Как к вам обращаться">
+<label>Телефон</label><input name="phone" required type="tel" placeholder="+996 ...">
+<label>Адрес доставки</label><input name="address" required placeholder="Улица, дом, квартира">
+<label>Оплата</label><select name="payment" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:6px 0 12px;font-size:16px"><option>Наличные курьеру</option><option>Перевод на карту курьеру</option></select>
+<label>Комментарий</label><textarea name="comment" rows="2" placeholder="Пожелания к заказу"></textarea>
+<button style="width:100%" type="submit">ОФОРМИТЬ ЗАКАЗ</button></form><div id="msg" class="notice hidden"></div></section>
+<section class="panel"><h2 style="margin-top:0">Для администратора</h2><div id="loginBox"><input id="adminEmail" type="email" placeholder="Email администратора"><input id="adminPass" type="password" placeholder="Пароль администратора"><button onclick="adminLogin()">Войти</button></div><div id="adminBox" class="hidden"><p>Заказы поступают сюда автоматически.</p><button onclick="loadOrders()">Обновить заказы</button><button onclick="adminLogout()" style="background:#555">Выйти</button><div id="orders"></div></div></section>
+</main><footer>SUSHI SAFARI · Доставка с заботой ❤️</footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDaLc_rnkBU6PEmz2V-a4b6M6Qvy46nA78",authDomain:"sushi-safari.firebaseapp.com",databaseURL:"https://sushi-safari-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"sushi-safari",storageBucket:"sushi-safari.firebasestorage.app",messagingSenderId:"668497659711",appId:"1:668497659711:web:84a34cecb88697ac06758a"};
+firebase.initializeApp(firebaseConfig);const db=firebase.database(),auth=firebase.auth();
+const products=[["Филадельфия","🍣",380],["Калифорния","🥑",320],["Запечённые роллы","🍤",350],["Пицца Пепперони","🍕",420],["Рамен","🍜",290],["Комбо сет","🍱",650],["Креветки","🍤",300],["Суши микс","🍣",450]];
+let cart=[];
+function drawMenu(){document.getElementById('menu').innerHTML=products.map((p,i)=>`<article class="item"><div class="food">${p[1]}</div><h3>${p[0]}</h3><div class="price">${p[2]} сом</div><button class="add" onclick="add(${i})">＋ Добавить</button></article>`).join('')}
+function add(i){let p=products[i],x=cart.find(z=>z.i===i);if(x)x.q++;else cart.push({i,n:p[0],pr:p[2],q:1});drawCart()}
+function drawCart(){let n=cart.reduce((s,x)=>s+x.q,0),sum=cart.reduce((s,x)=>s+x.pr*x.q,0);document.getElementById('count').textContent=n;document.getElementById('total').textContent=sum;document.getElementById('cartItems').innerHTML=cart.length?cart.map(x=>`<div class="cartline"><span>${x.n} × ${x.q}</span><b>${x.pr*x.q} сом</b></div>`).join(''):'Пока пусто'}
+drawMenu();drawCart();
+document.getElementById('orderForm').addEventListener('submit',async e=>{e.preventDefault();if(!cart.length){alert('Сначала добавьте блюда в корзину');return}let f=new FormData(e.target),items=cart.map(x=>({name:x.n,price:x.pr,quantity:x.q,subtotal:x.pr*x.q})),total=items.reduce((s,x)=>s+x.subtotal,0),order={name:f.get('name'),phone:f.get('phone'),address:f.get('address'),payment:f.get('payment'),comment:f.get('comment'),items,total,status:'Принят',createdAt:Date.now()};try{let ref=db.ref('orders').push();await ref.set(order);let m=document.getElementById('msg');m.classList.remove('hidden');m.textContent='Заказ принят! Номер: '+ref.key;cart=[];drawCart();e.target.reset()}catch(err){alert('Не удалось отправить заказ: '+err.message)}});
+async function adminLogin(){try{await auth.signInWithEmailAndPassword(document.getElementById('adminEmail').value,document.getElementById('adminPass').value);document.getElementById('loginBox').classList.add('hidden');document.getElementById('adminBox').classList.remove('hidden');loadOrders()}catch(e){alert('Ошибка входа: '+e.message)}}
+function adminLogout(){auth.signOut();document.getElementById('loginBox').classList.remove('hidden');document.getElementById('adminBox').classList.add('hidden')}
+async function loadOrders(){let box=document.getElementById('orders');box.innerHTML='Загрузка...';try{let s=await db.ref('orders').once('value'),data=s.val()||{},arr=Object.entries(data).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));box.innerHTML=arr.length?arr.map(([id,o])=>`<div class="adminOrder"><b>${o.name||'Клиент'} · ${o.total||0} сом</b><p>${o.phone||''}<br>${o.address||''}<br>Оплата: ${o.payment||'—'}<br>Статус: <b>${o.status||'—'}</b></p><p>${(o.items||[]).map(x=>`${x.name} × ${x.quantity}`).join(', ')}</p><button onclick="setStatus('${id}','Готовится')">Готовится</button><button onclick="setStatus('${id}','В пути')">В пути</button><button onclick="setStatus('${id}','Доставлен')">Доставлен</button></div>`).join(''):'Пока заказов нет'}catch(e){box.textContent='Ошибка загрузки: '+e.message}}
+async function setStatus(id,status){try{let snap=await db.ref('orders/'+id).once('value'),o=snap.val();if(!o)return; o.status=status;await db.ref('orders/'+id).set(o);loadOrders()}catch(e){alert('Не удалось изменить статус: '+e.message)}}
+auth.onAuthStateChanged(u=>{if(u){document.getElementById('loginBox').classList.add('hidden');document.getElementById('adminBox').classList.remove('hidden');loadOrders()}});
+</script></body></html>
